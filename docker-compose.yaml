@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  streaming-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jellystream-api
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./sites:/app/sites
+      - ./api/logs:/app/api/logs
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TZ=Europe/Berlin
+    restart: unless-stopped
+    networks:
+      - jellystream
+
+  scraper-serienstream:
+    build:
+      context: .
+      dockerfile: Dockerfile.scraper
+    container_name: jellystream-scraper-serienstream
+    volumes:
+      - ./sites:/app/sites
+      - ./scraper-logs/serienstream:/app/logs
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TZ=Europe/Berlin
+    working_dir: /app/sites/serienstream
+    profiles:
+      - scraper
+    networks:
+      - jellystream
+
+  scraper-aniworld:
+    build:
+      context: .
+      dockerfile: Dockerfile.scraper
+    container_name: jellystream-scraper-aniworld
+    volumes:
+      - ./sites:/app/sites
+      - ./scraper-logs/aniworld:/app/logs
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TZ=Europe/Berlin
+    working_dir: /app/sites/aniworld
+    profiles:
+      - scraper
+    networks:
+      - jellystream
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    ports:
+      - "8096:8096"
+    volumes:
+      - jellyfin-config:/config
+      - jellyfin-cache:/cache
+      - ./media:/media
+    environment:
+      - JELLYFIN_PublishedServerUrl=http://localhost:8096
+      - DOTNET_DefaultStackSize=8000000
+    restart: unless-stopped
+    networks:
+      - jellystream
+
+volumes:
+  jellyfin-config:
+  jellyfin-cache:
+
+networks:
+  jellystream:
+    driver: bridge
